@@ -266,7 +266,7 @@ mark.hit{background:var(--gold);color:#2A1A1E;border-radius:3px;padding:0 1px}
 <div id="inAppGuide" class="hidden">
   <div class="logo">💬</div>
   <h2>크롬에서 열어 주세요</h2>
-  <p>카톡·네이버 앱 안에서는<br>구글 로그인이 되지 않아요.</p>
+  <p>카톡·네이버 앱 안에서는<br>구글 로그인이 되지 않습니다.</p>
   <div class="urlBox" id="inAppUrl"></div>
   <div><button class="btn" id="inAppCopy">주소 복사</button><button class="btn" id="inAppChrome">크롬으로 열기</button></div>
   <p style="margin-top:16px;font-size:13px">안 열리면 화면의 ⋮ 메뉴에서<br>[다른 브라우저로 열기]를 누르세요.</p>
@@ -299,7 +299,7 @@ mark.hit{background:var(--gold);color:#2A1A1E;border-radius:3px;padding:0 1px}
     <input id="joinName" class="inp" maxlength="10" placeholder="친구들에게 보일 이름">
     <label class="agreeRow"><input type="checkbox" id="joinAgree"> <span><a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보처리방침</a>에 동의합니다 (필수)</span></label>
     <button class="btn wide" id="joinBtn">가입하기</button>
-    <div class="hint">가입하면 나만의 친구코드(숫자 4개)가 생겨요.<br>친구와 코드를 주고받아 친구로 추가하세요.</div>
+    <div class="hint">가입하면 나만의 친구코드(숫자 4개)가 생깁니다.<br>친구와 코드를 주고받아 친구로 추가하세요.</div>
     <button class="btn gray wide" id="joinLogoutBtn">다른 계정으로 로그인</button>
   </div>
 </div>
@@ -887,13 +887,14 @@ function unreadForMsg(m) {
   const r = S.room, rs = r.readSeq || {}, js = r.joinSeq || {};
   return (r.members || []).filter(u => (js[u] || 0) < m.seq && (rs[u] || 0) < m.seq).length;
 }
+function safeImgSrc(d) { return (typeof d === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) ? d : ''; }
 function imgHTML(id, opts) {
   opts = opts || {};
   if (id && Object.prototype.hasOwnProperty.call(S.imgCache, id)) {
     const img = S.imgCache[id];
-    if (!img) return '<div class="imgGone">보관 기간이 지나 삭제된 사진입니다</div>';
-    return '<img class="mImg" src="' + img.data + '">' + (isWarn(img) ? '<div class="warnTag">⏳ 곧 삭제 예정 · 폰에 저장하세요</div>' : '') +
-      (opts.save ? '<button class="btn small gray saveImg" data-dl="' + id + '">📥 폰에 저장</button>' : '');
+    if (!img || !safeImgSrc(img.data)) return '<div class="imgGone">보관 기간이 지나 삭제된 사진입니다</div>';
+    return '<img class="mImg" src="' + esc(img.data) + '">' + (isWarn(img) ? '<div class="warnTag">⏳ 곧 삭제 예정 · 폰에 저장하세요</div>' : '') +
+      (opts.save ? '<button class="btn small gray saveImg" data-dl="' + esc(id) + '">📥 폰에 저장</button>' : '');
   }
   return '<div class="imgPh">사진 불러오는 중…</div>';
 }
@@ -966,8 +967,8 @@ function renderMsgs() {
     const un = m.deleted ? 0 : unreadForMsg(m);
     const nm = esc(m.senderName || '친구');
     html += '<div class="mRow ' + (mine ? 'mine' : 'other') + (S.highlight === m.seq ? ' hl' : '') + '" data-seq="' + m.seq + '">' +
-      (!mine ? '<div class="mAvatar ' + (showName ? '' : 'ghost') + '" data-uid="' + m.senderId + '" data-name="' + nm + '">' + (showName ? nm.slice(0, 1) : '') + '</div>' : '') +
-      '<div class="mCol">' + (showName ? '<div class="mName" data-uid="' + m.senderId + '" data-name="' + nm + '">' + nm + '</div>' : '') +
+      (!mine ? '<div class="mAvatar ' + (showName ? '' : 'ghost') + '" data-uid="' + esc(m.senderId) + '" data-name="' + nm + '">' + (showName ? nm.slice(0, 1) : '') + '</div>' : '') +
+      '<div class="mCol">' + (showName ? '<div class="mName" data-uid="' + esc(m.senderId) + '" data-name="' + nm + '">' + nm + '</div>' : '') +
       '<div class="mLine">' + (mine ? metaHTML(un, showTime, ms) : '') + bubbleHTML(m) + (!mine ? metaHTML(un, showTime, ms) : '') + '</div></div></div>';
   });
   if (S.mode === 'jump' && S.jumpHasNext) html += '<button class="moreBtn" id="jumpNext">다음 대화 더보기</button>';
@@ -1289,7 +1290,7 @@ function copyText(t) {
   else toast('복사 실패');
 }
 function viewImage(data) {
-  const el = openModal('사진', '<div class="zoomBox"><img src="' + data + '" alt=""></div><div class="zoomHint">두 손가락으로 확대 · 두 번 톡톡 누르면 2배</div><button class="btn wide" id="viewSave">📥 폰에 저장</button>', { full: true });
+  const el = openModal('사진', '<div class="zoomBox"><img src="' + esc(safeImgSrc(data)) + '" alt=""></div><div class="zoomHint">두 손가락으로 확대 · 두 번 톡톡 누르면 2배</div><button class="btn wide" id="viewSave">📥 폰에 저장</button>', { full: true });
   el.querySelector('#viewSave').onclick = () => downloadData(data, 'kkiritalk_' + Date.now() + '.jpg');
   setupZoom(el.querySelector('.zoomBox'));
 }
